@@ -25,6 +25,8 @@ import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(
+    userProfile: UserProfile,
+    tips: List<String>,
     telemetry: BraceTelemetry,
     connectionMode: ConnectionMode,
     deviceName: String,
@@ -36,6 +38,8 @@ fun HomeScreen(
     onStartExercise: () -> Unit,
     onPairClick: () -> Unit,
     onCalibrateClick: () -> Unit,
+    onToggleDemo: () -> Unit,
+    onOpenProfile: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -51,19 +55,34 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "E-Rahab",
+                        "Hi, ${userProfile.name.substringBefore(" ")}",
                         style = MaterialTheme.typography.displayLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        "Camera-free smart elbow recovery",
+                        "${userProfile.condition.label} • BP ${userProfile.bpSystolic}/${userProfile.bpDiastolic}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                StatusChip(connectionMode = connectionMode)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StatusChip(connectionMode = connectionMode)
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .clickable { onOpenProfile() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Person, contentDescription = "Profile", tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
             }
         }
 
@@ -72,44 +91,24 @@ fun HomeScreen(
             ArmSideSegmentedToggle(selected = armSide, onSelect = onArmSideChange)
         }
 
-        // Live Hero Brace Card (BitChord album-card style)
+        // Revolut-style 3D Flip Hero Card (diagonal sheen; tap to flip to health profile)
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .liquidGlassCard(accentBorder = if (telemetry.alertFlag >= 2) AccentRed else null)
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            RevolutFlipHeroCard(
+                profile = userProfile,
+                deviceName = deviceName,
+                angleDeg = telemetry.elbowAngleDeg,
+                batteryPct = telemetry.batteryPct,
+                onEditProfile = onOpenProfile,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column {
-                        Text(deviceName, style = MaterialTheme.typography.titleMedium, color = Color.White)
-                        Text(
-                            "${armSide.label}  •  Battery ${telemetry.batteryPct}%",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(
-                        "${telemetry.elbowAngleDeg.roundToInt()}°",
-                        fontSize = 38.sp,
-                        fontWeight = FontWeight.W800,
-                        color = if (telemetry.alertFlag >= 2) AccentRed else Color.White,
-                    )
-                }
-
-                // Quick action pills
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     PillButton(
                         text = if (connectionMode == ConnectionMode.CONNECTED_BLE) "Paired" else "Pair Brace",
                         icon = Icons.Rounded.Bluetooth,
                         filled = connectionMode != ConnectionMode.CONNECTED_BLE,
                         onClick = onPairClick,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .revolutPulseBorder(active = connectionMode == ConnectionMode.DISCONNECTED, color = AccentBlue, cornerRadius = 50),
                     )
                     PillButton(
                         text = "Calibrate",
@@ -119,10 +118,44 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+
+                if (connectionMode != ConnectionMode.CONNECTED_BLE) {
+                    Text(
+                        text = if (connectionMode == ConnectionMode.SIMULATED) {
+                            "Stop preview motion"
+                        } else {
+                            "No hardware yet? Tap to preview live motion"
+                        },
+                        color = AccentBlue,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.W600,
+                        modifier = Modifier.clickable { onToggleDemo() }.padding(top = 2.dp),
+                    )
+                }
             }
         }
 
-        // Primary Workflow Shortcuts
+        // Personalized Exercise Tips (from real health intake profile)
+        item {
+            Text(
+                "Personalized Safety Tips",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        items(tips.take(3)) { tip ->
+            Row(
+                modifier = Modifier.fillMaxWidth().liquidGlassCard(RoundedCornerShape(16.dp)).padding(12.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(Icons.Rounded.HealthAndSafety, null, tint = AccentGreen, modifier = Modifier.size(18.dp).padding(top = 2.dp))
+                Text(tip, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 17.sp)
+            }
+        }
+
+        // Primary Workflow Shortcuts (with Revolut coachmark pulse border on next recommended step)
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 ActionCard(
@@ -131,7 +164,9 @@ fun HomeScreen(
                     icon = Icons.Rounded.TouchApp,
                     accent = AccentRed,
                     onClick = onStartPainMap,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .revolutPulseBorder(active = painMarkers.isEmpty(), color = AccentRed),
                 )
                 ActionCard(
                     title = "Start Exercise",
@@ -139,7 +174,9 @@ fun HomeScreen(
                     icon = Icons.Rounded.FitnessCenter,
                     accent = AccentGreen,
                     onClick = onStartExercise,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .revolutPulseBorder(active = painMarkers.isNotEmpty(), color = AccentGreen),
                 )
             }
         }
@@ -161,7 +198,7 @@ fun HomeScreen(
             }
         }
 
-        // Recent Session Preview
+        // Recent Session Preview (real sessions only — no fake data)
         item {
             Text(
                 "Recent Sessions",
@@ -170,8 +207,18 @@ fun HomeScreen(
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
-        items(sessions.take(3)) { s ->
-            SessionRow(s)
+        if (sessions.isEmpty()) {
+            item {
+                Text(
+                    "No workouts recorded yet. Pair your E-Rahab brace (or start preview motion) and complete a session.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        } else {
+            items(sessions.take(3)) { s ->
+                SessionRow(s)
+            }
         }
     }
 }
@@ -188,14 +235,34 @@ fun PainMapScreen(
     onClearMarkers: () -> Unit,
 ) {
     var pendingPick by remember { mutableStateOf<PickedPoint?>(null) }
-    var intensity by remember { mutableStateOf(6f) }
+    var intensity by remember { mutableStateOf(8f) }
+
+    // Immediately show glowing 3D marker right where the user taps (updates color live with slider!)
+    val displayMarkers = buildList {
+        addAll(painMarkers)
+        pendingPick?.let { pick ->
+            add(
+                PainMarker(
+                    id = "__preview__",
+                    side = armSide,
+                    region = pick.region,
+                    x = pick.x,
+                    y = pick.y,
+                    z = pick.z,
+                    elbowAngleDeg = pick.elbowDeg,
+                    twistAngleDeg = pick.twistDeg,
+                    intensity = intensity.roundToInt(),
+                )
+            )
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        // Full-bleed Live 3D Left / Right Arm
-        Arm3DWebView(
+        // Full-bleed Live Native Google Filament 3D Left / Right Arm (NO WebView!)
+        Arm3DFilamentView(
             telemetry = telemetry,
             armSide = armSide,
-            painMarkers = painMarkers,
+            painMarkers = displayMarkers,
             isFrozen = isFrozen,
             painModeEnabled = true,
             onPainSpotPicked = { region, x, y, z, elbow, twist ->
@@ -249,6 +316,49 @@ fun PainMapScreen(
                 }
             }
             ArmSideSegmentedToggle(selected = armSide, onSelect = onArmSideChange)
+        }
+
+        // Bottom muscle label quick-picker chips (matches painted anatomy: BB, B, ECRL, ECRB, ED, BR...)
+        if (pendingPick == null) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 12.dp, end = 12.dp, bottom = 148.dp)
+                    .fillMaxWidth()
+                    .liquidGlassCard(RoundedCornerShape(18.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    "Tap arm or choose muscle label • Drag to rotate • Pinch to zoom",
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 10.sp,
+                )
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(MuscleAtlas.ALL) { m ->
+                        Box(
+                            modifier = Modifier
+                                .clip(GlassTokens.PillShape)
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .clickable {
+                                    pendingPick = PickedPoint(
+                                        region = "${m.code} · ${m.fullName}",
+                                        x = 0f,
+                                        y = 0f,
+                                        z = 0f,
+                                        elbowDeg = telemetry.elbowAngleDeg,
+                                        twistDeg = telemetry.twistAngleDeg,
+                                    )
+                                }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(m.code, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.W700)
+                        }
+                    }
+                }
+            }
         }
 
         // Bottom sheet modal when user taps a spot on the 3D arm
@@ -323,28 +433,79 @@ fun PainMapScreen(
 @Composable
 fun ExerciseScreen(
     telemetry: BraceTelemetry,
+    connectionMode: ConnectionMode,
     armSide: ArmSide,
     painMarkers: List<PainMarker>,
     repSnapshot: RepSnapshot,
     safeMinDeg: Float,
     safeMaxDeg: Float,
     isActive: Boolean,
+    voiceMuted: Boolean,
+    coachPhase: String,
+    coachInstruction: String,
+    onToggleVoiceMute: () -> Unit,
+    onOpenPair: () -> Unit,
     onToggleActive: () -> Unit,
     onFinishSession: () -> Unit,
 ) {
+    val isConnected = connectionMode == ConnectionMode.CONNECTED_BLE || connectionMode == ConnectionMode.SIMULATED
+
+    // Gate: Exercise Mode unlocks AFTER the E-Rahab brace is connected!
+    if (!isConnected) {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color.Black).padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlassCard(RoundedCornerShape(28.dp), accentBorder = AccentBlue.copy(alpha = 0.4f))
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(68.dp).clip(CircleShape).background(AccentBlue.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Bluetooth, null, tint = AccentBlue, modifier = Modifier.size(34.dp))
+                }
+                Text("Connect Your Brace First", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(
+                    "Exercise Mode uses live motion from your E-Rahab hardware (no camera) with voice & on-screen guided coaching.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .clip(GlassTokens.PillShape)
+                        .background(AccentBlue)
+                        .springClickable { onOpenPair() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Pair E-Rahab Brace", color = Color.White, fontWeight = FontWeight.W800, fontSize = 15.sp)
+                }
+            }
+        }
+        return
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        // Live Sensor-Only 3D Arm (zero camera!)
-        Arm3DWebView(
+        // Live Native Google Filament 3D Arm (Sensor-Only, ZERO Camera, ZERO WebView!)
+        Arm3DFilamentView(
             telemetry = telemetry,
             armSide = armSide,
             painMarkers = painMarkers,
-            isFrozen = !isActive,
+            isFrozen = false, // Always show live hardware feed once connected
             painModeEnabled = false,
             onPainSpotPicked = { _, _, _, _, _, _ -> },
             modifier = Modifier.fillMaxSize().padding(bottom = 175.dp),
         )
 
-        // Top Live Exercise HUD
+        // Top Live Exercise HUD + On-Screen Guided Gesture Cue
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -357,18 +518,83 @@ fun ExerciseScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Sensor Exercise", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                Box(
-                    modifier = Modifier
-                        .liquidGlassSurface(GlassTokens.PillShape, 0.58f)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                Text("Live Exercise", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        "Safe ${safeMinDeg.roundToInt()}°–${safeMaxDeg.roundToInt()}°",
-                        fontSize = 11.sp,
-                        color = AccentGreen,
-                        fontWeight = FontWeight.W700,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .clickable { onToggleVoiceMute() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (voiceMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                            contentDescription = "Voice Coach",
+                            tint = if (voiceMuted) Color.White.copy(alpha = 0.5f) else AccentGreen,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .liquidGlassSurface(GlassTokens.PillShape, 0.58f)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            "Safe ${safeMinDeg.roundToInt()}°–${safeMaxDeg.roundToInt()}°",
+                            fontSize = 11.sp,
+                            color = AccentGreen,
+                            fontWeight = FontWeight.W700,
+                        )
+                    }
+                }
+            }
+
+            // Guided on-screen gesture card while active
+            if (isActive) {
+                val cueIcon = when (coachPhase) {
+                    "UP" -> Icons.Rounded.ArrowUpward
+                    "HOLD" -> Icons.Rounded.PauseCircle
+                    "DOWN" -> Icons.Rounded.ArrowDownward
+                    else -> Icons.Rounded.PlayArrow
+                }
+                val cueColor = when (coachPhase) {
+                    "UP" -> AccentBlue
+                    "HOLD" -> AccentAmber
+                    "DOWN" -> AccentGreen
+                    else -> Color.White
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlassCard(RoundedCornerShape(18.dp), accentBorder = cueColor)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier.size(38.dp).clip(CircleShape).background(cueColor.copy(alpha = 0.20f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(cueIcon, null, tint = cueColor, modifier = Modifier.size(22.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = when (coachPhase) {
+                                "UP" -> "BEND UP SLOWLY"
+                                "HOLD" -> "HOLD STEADY"
+                                "DOWN" -> "LOWER SLOWLY"
+                                else -> "GET READY"
+                            },
+                            color = cueColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.W800,
+                        )
+                        Text(coachInstruction, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.W600)
+                    }
                 }
             }
 
@@ -398,10 +624,21 @@ fun ExerciseScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                MetricTile("Reps", "${repSnapshot.reps}", Modifier.weight(1f))
+                Column(
+                    modifier = Modifier.weight(1f).liquidGlassCard(RoundedCornerShape(16.dp)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text("Reps", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SpringCounterText("${repSnapshot.reps}", fontSize = 18)
+                }
                 MetricTile("Smooth", "${repSnapshot.smoothnessPct}%", Modifier.weight(1f))
                 MetricTile("Form", repSnapshot.lastForm.displayName, Modifier.weight(1.3f))
             }
+            ElbowRomRuleBar(
+                angleDeg = telemetry.elbowAngleDeg,
+                safeMinDeg = safeMinDeg,
+                safeMaxDeg = safeMaxDeg,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 PillButton(
                     text = if (isActive) "Pause" else "Start",
@@ -427,64 +664,168 @@ fun ExerciseScreen(
 fun HistoryScreen(
     painMarkers: List<PainMarker>,
     sessions: List<ExerciseSessionSummary>,
+    onUpdateMarkerIntensity: (id: String, newIntensity: Int) -> Unit,
+    onDeleteMarker: (id: String) -> Unit,
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 170.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        item {
-            Text("Insights & ML", style = MaterialTheme.typography.displayLarge, color = Color.White)
-            Text(
-                "Trained model: HistGradientBoosting (99.4% val acc)",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    var editingMarker by remember { mutableStateOf<PainMarker?>(null) }
+    var editIntensity by remember { mutableStateOf(5f) }
 
-        item {
-            Text("Mapped Pain Hotspots (${painMarkers.size})", style = MaterialTheme.typography.titleLarge, color = Color.White)
-        }
-        if (painMarkers.isEmpty()) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 170.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             item {
+                Text("Insights & Pain Spots", style = MaterialTheme.typography.displayLarge, color = Color.White)
                 Text(
-                    "No pain spots pinned yet. Open Pain Map, move your arm, and tap the sore spot.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    "Drag the recovery graph or tap any pain spot to update.",
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        } else {
-            items(painMarkers) { m ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().liquidGlassCard().padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column {
-                        Text("${m.region} (${m.side.label})", style = MaterialTheme.typography.titleMedium, color = Color.White)
+
+            item {
+                RevolutGlowProgressGraph(sessions = sessions)
+            }
+
+            item {
+                Text("Saved Pain Hotspots (${painMarkers.size})", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            }
+            if (painMarkers.isEmpty()) {
+                item {
+                    Text(
+                        "No pain spots pinned yet. Open Pain Map, tap the sore area, and save it.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            } else {
+                items(painMarkers, key = { it.id }) { m ->
+                    val badgeCol = when {
+                        m.intensity >= 7 -> AccentRed
+                        m.intensity >= 4 -> AccentAmber
+                        else -> AccentGreen
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .liquidGlassCard(accentBorder = badgeCol.copy(alpha = 0.4f))
+                            .springClickable {
+                                editingMarker = m
+                                editIntensity = m.intensity.toFloat()
+                            }
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${m.region} (${m.side.label})", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                            Text(
+                                "Angle ${m.elbowAngleDeg.roundToInt()}° • Twist ${m.twistAngleDeg.roundToInt()}° • Tap to edit",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(
-                            "Angle ${m.elbowAngleDeg.roundToInt()}° • Twist ${m.twistAngleDeg.roundToInt()}°",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            "${m.intensity}/10",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.W800,
+                            color = badgeCol,
                         )
                     }
+                }
+            }
+
+            item {
+                Text("Workout Log", style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.padding(top = 8.dp))
+            }
+            if (sessions.isEmpty()) {
+                item {
                     Text(
-                        "${m.intensity}/10",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.W800,
-                        color = if (m.intensity >= 7) AccentRed else AccentAmber,
+                        "No sessions saved yet.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
+                }
+            } else {
+                items(sessions) { s -> SessionRow(s) }
+            }
+        }
+
+        // Edit / Resolve Pain Spot modal when user taps any saved spot
+        editingMarker?.let { target ->
+            Box(
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).clickable { editingMarker = null },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(20.dp)
+                        .fillMaxWidth()
+                        .liquidGlassCard(RoundedCornerShape(24.dp), accentBorder = AccentBlue)
+                        .clickable(enabled = false) {}
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("Update Pain Level", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                    Text(
+                        "${target.region} • ${target.elbowAngleDeg.roundToInt()}° elbow",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Current Pain", color = Color.White, fontSize = 14.sp)
+                        Text(
+                            "${editIntensity.roundToInt()}/10",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.W800,
+                            color = when {
+                                editIntensity >= 7f -> AccentRed
+                                editIntensity >= 4f -> AccentAmber
+                                else -> AccentGreen
+                            },
+                        )
+                    }
+                    Slider(
+                        value = editIntensity,
+                        onValueChange = { editIntensity = it },
+                        valueRange = 1f..10f,
+                        steps = 8,
+                        colors = SliderDefaults.colors(thumbColor = AccentBlue, activeTrackColor = AccentBlue),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        PillButton(
+                            text = "Resolved / Delete",
+                            icon = Icons.Rounded.Delete,
+                            filled = false,
+                            onClick = {
+                                onDeleteMarker(target.id)
+                                editingMarker = null
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        PillButton(
+                            text = "Save Update",
+                            icon = Icons.Rounded.Check,
+                            filled = true,
+                            onClick = {
+                                onUpdateMarkerIntensity(target.id, editIntensity.roundToInt())
+                                editingMarker = null
+                            },
+                            modifier = Modifier.weight(1f),
+                            accent = AccentGreen,
+                        )
+                    }
                 }
             }
         }
-
-        item {
-            Text("Workout Log", style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.padding(top = 8.dp))
-        }
-        items(sessions) { s -> SessionRow(s) }
     }
 }
 
@@ -560,7 +901,7 @@ private fun ActionCard(
     Column(
         modifier = modifier
             .liquidGlassCard(accentBorder = accent)
-            .clickable { onClick() }
+            .springClickable { onClick() }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

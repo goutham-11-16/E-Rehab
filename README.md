@@ -2,43 +2,48 @@
 
 # E-Rahab
 
-**Camera-Free Smart Elbow Rehabilitation Brace with Live 3D Pain Mapping & AI Form Analysis**
+**Camera-Free Smart Elbow Rehabilitation Brace with Native Google Filament 3D, Real-Time Muscle Pain Highlighting & AI Form Analysis**
 
 [![Android](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-3DDC84?logo=android&logoColor=white)](android/)
+[![3D Engine](https://img.shields.io/badge/3D-Google%20Filament%201.56-0A84FF?logo=google&logoColor=white)](android/app/src/main/java/com/rehabbrace/app/ui/Arm3DFilamentView.kt)
 [![Hardware](https://img.shields.io/badge/Hardware-ESP32--C3%20%2B%20Dual%20MPU6050-0EA5E9?logo=espressif&logoColor=white)](docs/elbow_brace_component_arrangement.png)
-[![3D Engine](https://img.shields.io/badge/3D-Three.js%20%2B%20Sculta-000000?logo=three.js&logoColor=white)](models/)
 [![ML](https://img.shields.io/badge/ML-99.4%25%20Accuracy-FA2D48?logo=scikit-learn&logoColor=white)](ml/)
 [![BLE](https://img.shields.io/badge/Protocol-BLE%205.0%20(50%20Hz)-0A84FF?logo=bluetooth&logoColor=white)](#ble-gatt-protocol)
 
-*Pair → Wear → Calibrate → Move live in 3D & pin pain spots → Track sensor-only exercises with zero camera.*
+*Sign up → 1-tap BLE pair → Live 3D muscle pain highlighting → Sensor-only guided exercises with Voice Coach & zero camera.*
 
 </div>
 
 ---
 
-## Overview
+## Visual Showcase
 
-**E-Rahab** is an affordable, portable, **camera-free** smart elbow rehabilitation system designed for safe, supervised home recovery. Instead of relying on clinic goniometers or phone cameras (which fail in poor lighting and drain battery), E-Rahab uses **dual wrist/upper-arm IMUs** over **BLE 5.0** to mirror real arm motion live in 3D at **~25–55 ms latency**.
+| Dual-Pod Hardware Arrangement | Live Pain Map (Native Google Filament) |
+|:---:|:---:|
+| ![Hardware Arrangement](docs/elbow_brace_component_arrangement.png) | <img src="docs/app_3d_preview.png" width="280" alt="E-Rahab Live Pain Map"/> |
 
-### End-to-End User Flow
-
-1. **1-Tap Pair** — Switch on the brace, open the app, and auto-connect via our custom BLE 5.0 Service UUID (zero Settings menu, auto-reconnects every session).
-2. **Wear & Calibrate** — Straps securely on either the **Left or Right arm** with a 3-second zero-pose calibration.
-3. **Live 3D Pain Mapping** — Move your arm to the position where discomfort starts, freeze the angle (on-screen or via the physical **Pain Button**), tap the exact spot on the 3D arm/hand, and record pain intensity (`1–10`).
-4. **Sensor-Only Exercise Tracking** — Perform workouts with **zero camera**. Live rep counting, tempo & smoothness tracking, safe ROM enforcement, and instant **haptic vibration alerts** (`<100 ms`) protect against overextension or pain-zone spikes.
-5. **ML Form Analysis** — Classifies every rep (`good`, `incomplete_rom`, `too_fast`, `overextension`, `jerky_pain`) to monitor recovery progress over time.
+| Right Arm HD Anatomy | Left Arm HD Anatomy |
+|:---:|:---:|
+| <img src="docs/right_arm_preview.png" width="240" alt="Right Arm Anatomy"/> | <img src="docs/left_arm_preview.png" width="240" alt="Left Arm Anatomy"/> |
 
 ---
 
-## Visual Showcase
+## What's Inside the App
 
-| Dual-Pod Hardware Arrangement | Live 3D Arm (Offline Three.js WebView) |
-|:---:|:---:|
-| ![Hardware Arrangement](docs/elbow_brace_component_arrangement.png) | ![App 3D Preview](docs/app_3d_preview.png) |
-
-| Right Arm 3D CAD (Sculta / Forma) | Left Arm 3D CAD (Sculta / Forma) |
-|:---:|:---:|
-| ![Right Arm](docs/right_arm_preview.png) | ![Left Arm](docs/left_arm_preview.png) |
+- **100% Native Kotlin + Jetpack Compose** *(zero WebView, zero XML layouts)* with **BitChord OLED Dark + Liquid Glass** floating navigation bar.
+- **Native Google Filament 3D Engine (`1.56.0`)** rendering **Full HD anatomical Left & Right arms** (`30k–42k` tris/part, untouched diffuse muscle map) with:
+  - **Real-time pixel-level muscle highlighting** (`BB`, `B`, `D`, `TB`, `BR`, `ECRL`, `ECRB`, `ED`, `PT`, `FCR`, `FCU`, `APL`, `THEN`) — **zero floating dots**! Tints the exact muscle patch **Red (`7–10`)**, **Amber (`4–6`)**, or **Green (`1–3`)** while keeping painted muscle labels sharp.
+  - **Smooth anatomical elbow hinging** (`0°–145°` bend, `−85°..+85°` twist) sealed by `elbow_cap.glb`.
+  - **Direct touch 360° orbit, pinch-to-zoom, and double-tap reset.**
+- **Hospital Health Intake Sign-Up & Editable Profile:** Captures **Name, Age, Weight, Blood Pressure, Affected Arm, Condition, Pain Baseline, Diabetes & Cardiac precautions** — computes personalized **safe ROM limits & safety tips**.
+- **Revolut-Inspired Home & Progress (`open-ui 2061880496`):**
+  - **3D Perspective Flip Hero Card** with animated diagonal border sheen (tap to flip between live brace telemetry and patient health summary).
+  - **Pulsing Coachmark Borders** guiding the next step (`Pair Brace` → `Pain Mapping` → `Start Exercise`).
+  - **Interactive Scrub-Draggable Glowing ROM Graph** using real workout sessions only.
+- **OpenUI Health & Fitness Primitives:** Pulsing **Blood Oxygen-style Radial Elbow Gauge** (`2444949528`) and **BurnBar-style Spring-Loaded Ticking Counters** (`2966865554`).
+- **Guided Sensor-Only Exercise Mode:** Unlocks after pairing (with optional Demo Preview mode). Features **built-in Android `TextToSpeech` Voice Coach** + animated **on-screen gesture cards** (`↑ Bend Up` → `Hold Steady` → `↓ Lower Slowly`).
+- **Smart Liquid Glass BLE Pairing Sheet:** Pulsing BLE radar, 3-step visual setup, safe permission handling for Android 12+ and ≤11, auto-dismissing status pills.
+- **Zero Fake Data:** Empty initial state; all pain hotspots & sessions persist locally on device and can be **edited or marked resolved/deleted** as pain decreases.
 
 ---
 
@@ -60,15 +65,15 @@ flowchart LR
         PWR --> ESP
     end
 
-    subgraph Phone["Android App (Kotlin + Jetpack Compose)"]
+    subgraph Phone["Android App (100% Native Kotlin + Compose)"]
         BLE["BLE 5.0 GATT Client<br/>(CONNECTION_PRIORITY_HIGH)"]
-        UI["Liquid Glass UI<br/>(OLED Dark + Floating Nav)"]
-        VIEW3D["Live 3D Arm Engine<br/>(Offline Three.js WebView)"]
-        REP["Sensor-Only Rep &<br/>Safety Tracker"]
-        BLE --> VIEW3D
-        BLE --> REP
-        VIEW3D --> UI
-        REP --> UI
+        FIL["Google Filament 1.56.0<br/>HD Anatomy + Texture Glow"]
+        UI["Liquid Glass + Revolut<br/>& OpenUI Motion System"]
+        VOICE["Voice Coach (TTS) +<br/>Sensor-Only Rep Tracker"]
+        BLE --> FIL
+        BLE --> VOICE
+        FIL --> UI
+        VOICE --> UI
     end
 
     subgraph ML["Machine Learning Pipeline"]
@@ -79,7 +84,7 @@ flowchart LR
 
     ESP -- "BLE Notify (50 Hz, 20-byte binary)" --> BLE
     BLE -- "BLE Write (CALIBRATE / LIMITS)" --> ESP
-    REP --> PIPE
+    VOICE --> PIPE
 ```
 
 ---
@@ -112,30 +117,19 @@ flowchart LR
 
 > **Avoided strapping pins:** `GPIO 2`, `GPIO 8`, `GPIO 9`.
 
-### Expected Performance
-
-| Metric | Target |
-|---|---|
-| **End-to-End Motion Latency** | **~25–55 ms** *(~20–35 ms with high-priority BLE)* |
-| **Local Haptic Alert Response** | **~10–25 ms** *(runs directly on ESP32-C3)* |
-| **Angle Accuracy** | **±2°** vs. manual goniometer |
-| **Battery Life** | **~7–15 hours** continuous active use |
-
 ---
 
 ## BLE GATT Protocol
 
 - **Service UUID:** `4fafc201-1fb5-459e-8fcc-c5c9c331914b`
-- **Telemetry (`Notify`, 50 Hz):** `beb5483e-36e1-4688-b7f5-ea07361b26a8`  
-  Compact **20-byte little-endian** packet: `u_pitch, u_roll, f_pitch, f_roll, elbow_deg, twist_deg, ang_vel, accel_g, flags (pain_btn + alert), battery_pct`.
-- **Command (`Write`):** `1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e`  
-  Commands: `CALIBRATE`, `SET_LIMITS`, `SET_PAIN_ZONES`, `HAPTIC_TEST`.
+- **Telemetry (`Notify`, 50 Hz):** `beb5483e-36e1-4688-b7f5-ea07361b26a8` (20-byte little-endian binary packet)
+- **Command (`Write`):** `1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e` (`CALIBRATE`, `SET_LIMITS`, `SET_PAIN_ZONES`, `HAPTIC_TEST`)
 
 ---
 
 ## Machine Learning Pipeline (`ml/`)
 
-Built with `scikit-learn`, `pandas`, and `joblib` on **2,600 biomechanically grounded elbow rep windows** (plus automatic ingestion of real CSV logs dropped into `ml/real_data/`).
+Built with `scikit-learn`, `pandas`, and `joblib` on **2,600 biomechanically grounded elbow rep windows** (plus automatic ingestion of real CSV logs in `ml/real_data/`).
 
 | Model | 5-Fold CV F1 (Macro) | Test Accuracy | Test F1 (Macro) |
 |---|---|---|---|
@@ -151,27 +145,26 @@ Built with `scikit-learn`, `pandas`, and `joblib` on **2,600 biomechanically gro
 
 ```text
 E-Rehab/
-├── android/                    # Native Kotlin + Jetpack Compose app (Liquid Glass OLED UI)
+├── android/                    # Native Kotlin + Jetpack Compose app (Google Filament 3D)
 │   └── app/src/main/
-│       ├── assets/
-│       │   ├── models/         # Exported Sculta/Forma Left & Right arm .glb meshes
-│       │   └── web3d/          # 100% offline Three.js live 3D arm & pain-mapping engine
+│       ├── assets/models/      # Full HD Left/Right arms, elbow_cap.glb & anatomy_base.jpg
 │       └── java/com/rehabbrace/app/
-│           ├── ble/            # BLE 5.0 GATT client + built-in 50 Hz simulator mode
-│           ├── exercise/       # Camera-free rep counter, tempo & pain-zone tracker
-│           ├── model/          # Telemetry, PainMarker, ArmSide, Session data models
+│           ├── ble/            # Crash-safe BLE 5.0 GATT client + explicit demo preview
+│           ├── exercise/       # ElbowKinematics, RepTracker & VoiceCoach (TTS)
+│           ├── model/          # MuscleAtlas, UserProfile, PainMarkerStore & Tips engine
 │           ├── theme/          # OLED Dark palette & Liquid Glass styling tokens
-│           └── ui/             # Floating GlassNavBar, Home, Pain Map, Exercise, History
-├── models/                     # Parametric Sculta (Forma) 3D CAD scripts & .glb exports
+│           └── ui/             # Arm3DFilamentView, RevolutHomeComponents, OpenUiComponents,
+│                               # ProfileScreens, PairingSheet, GlassNavBar, Screens
+├── models/                     # Parametric Sculta (Forma) source scripts & exports
 ├── ml/                         # Dataset generator, preprocessing, trainer & saved model
-└── docs/                       # Hardware cutaway diagram & 3D preview renders
+└── docs/                       # Hardware cutaway diagram & live app/anatomy previews
 ```
 
 ---
 
 ## Quick Start
 
-### 1. Build the Android App
+### 1. Build & Install the Android App
 
 ```bash
 cd android
@@ -179,22 +172,11 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> The app ships with a **built-in 50 Hz dual-IMU Simulator Mode**, so you can test the live 3D arm, Left/Right switching, pain mapping, and sensor-only exercise tracking immediately without hardware connected.
-
 ### 2. Run the ML Pipeline
 
 ```bash
 cd ml
-# Optional: drop real CSV logs matching the 12 feature columns + `label` into ml/real_data/
 uv run --with numpy --with pandas --with scikit-learn --with joblib python3 generate_and_train.py
-```
-
-### 3. Rebuild the 3D Arm Models (Sculta / Forma)
-
-```bash
-cd models
-npx -y sculta-3d eval --scene --no-strict --out right_arm.glb --render right_arm_preview.png right_arm.sculta
-npx -y sculta-3d eval --scene --no-strict --out left_arm.glb  --render left_arm_preview.png  left_arm.sculta
 ```
 
 ---
