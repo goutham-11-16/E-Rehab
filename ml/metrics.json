@@ -1,0 +1,129 @@
+{
+  "best_model": "hist_gradient_boosting",
+  "dataset_rows": 2600,
+  "real_rows": 0,
+  "synthetic_rows": 2600,
+  "features": [
+    "min_angle_deg",
+    "max_angle_deg",
+    "rom_deg",
+    "mean_vel_dps",
+    "peak_vel_dps",
+    "vel_std_dps",
+    "jerk_rms",
+    "peak_accel_g",
+    "duration_s",
+    "symmetry_ratio",
+    "twist_abs_max_deg",
+    "pain_btn_count"
+  ],
+  "classes": [
+    "good",
+    "incomplete_rom",
+    "too_fast",
+    "overextension",
+    "jerky_pain"
+  ],
+  "comparison": {
+    "random_forest": {
+      "cv_f1_mean": 0.9875,
+      "cv_f1_std": 0.0032,
+      "test_accuracy": 0.9923,
+      "test_f1_macro": 0.9923
+    },
+    "hist_gradient_boosting": {
+      "cv_f1_mean": 0.9904,
+      "cv_f1_std": 0.0031,
+      "test_accuracy": 0.9942,
+      "test_f1_macro": 0.9942
+    },
+    "mlp_neural_net": {
+      "cv_f1_mean": 0.9822,
+      "cv_f1_std": 0.0069,
+      "test_accuracy": 0.9692,
+      "test_f1_macro": 0.9689
+    }
+  },
+  "best_report": {
+    "good": {
+      "precision": 0.9809523809523809,
+      "recall": 0.9903846153846154,
+      "f1-score": 0.9856459330143541,
+      "support": 104.0
+    },
+    "incomplete_rom": {
+      "precision": 1.0,
+      "recall": 0.9807692307692307,
+      "f1-score": 0.9902912621359223,
+      "support": 104.0
+    },
+    "too_fast": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 104.0
+    },
+    "overextension": {
+      "precision": 0.9904761904761905,
+      "recall": 1.0,
+      "f1-score": 0.9952153110047847,
+      "support": 104.0
+    },
+    "jerky_pain": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 104.0
+    },
+    "accuracy": 0.9942307692307693,
+    "macro avg": {
+      "precision": 0.9942857142857143,
+      "recall": 0.9942307692307694,
+      "f1-score": 0.9942305012310122,
+      "support": 520.0
+    },
+    "weighted avg": {
+      "precision": 0.9942857142857143,
+      "recall": 0.9942307692307693,
+      "f1-score": 0.9942305012310122,
+      "support": 520.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      103,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      2,
+      102,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      104,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      104,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      104
+    ]
+  ]
+}
