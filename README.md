@@ -20,11 +20,11 @@
 
 | Dual-Pod Hardware Arrangement | Live Pain Map (Native Google Filament) |
 |:---:|:---:|
-| ![Hardware Arrangement](docs/elbow_brace_component_arrangement.png) | <img src="docs/app_3d_preview.png" width="280" alt="E-Rahab Live Pain Map"/> |
+| ![Hardware Arrangement](docs/elbow_brace_component_arrangement.png) | <img src="docs/hd_app_pain_map.png" width="280" alt="E-Rahab Live Pain Map"/> |
 
 | Right Arm HD Anatomy | Left Arm HD Anatomy |
 |:---:|:---:|
-| <img src="docs/right_arm_preview.png" width="240" alt="Right Arm Anatomy"/> | <img src="docs/left_arm_preview.png" width="240" alt="Left Arm Anatomy"/> |
+| <img src="docs/hd_right_arm.png" width="240" alt="Right Arm Anatomy"/> | <img src="docs/hd_left_arm.png" width="240" alt="Left Arm Anatomy"/> |
 
 ---
 
