@@ -156,6 +156,7 @@ private class FilamentArmHolder(
     private var upperAsset: FilamentAsset? = null
     private var forearmAsset: FilamentAsset? = null
     private var elbowCapAsset: FilamentAsset? = null
+    private var currentSide: ArmSide = ArmSide.RIGHT
     private var liveTexture: Texture? = null
     private val texSampler = TextureSampler(
         TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
@@ -358,6 +359,7 @@ private class FilamentArmHolder(
     fun loadArm(side: ArmSide) {
         if (destroyed) return
         try {
+            currentSide = side
             upperAsset?.let { scene.removeEntities(it.entities); assetLoader.destroyAsset(it); upperAsset = null }
             forearmAsset?.let { scene.removeEntities(it.entities); assetLoader.destroyAsset(it); forearmAsset = null }
             val prefix = if (side == ArmSide.LEFT) "left" else "right"
@@ -410,9 +412,19 @@ private class FilamentArmHolder(
             if (inst != 0) tm.setTransform(inst, upperMat)
         }
 
+        // True anatomical hinge axis (coronal axis perpendicular to upper-arm bone & anterior +Z)
+        // and longitudinal forearm twist axis measured directly from the GLB arm meshes.
+        // Rotating around raw world X/Y caused the tilted forearm to swing sideways and wobble in a cone.
+        val isLeft = currentSide == ArmSide.LEFT
+        val hingeX = if (isLeft) -0.9214f else -0.9206f
+        val hingeY = if (isLeft) -0.3887f else 0.3904f
+        val twistX = if (isLeft) 0.4475f else -0.4501f
+        val twistY = -0.8448f
+        val twistZ = 0.2913f
+
         Matrix.setIdentityM(jointLocalMat, 0)
-        Matrix.rotateM(jointLocalMat, 0, -curElbow, 1f, 0f, 0f)
-        Matrix.rotateM(jointLocalMat, 0, curTwist, 0f, 1f, 0f)
+        Matrix.rotateM(jointLocalMat, 0, curElbow, hingeX, hingeY, 0f)
+        Matrix.rotateM(jointLocalMat, 0, curTwist, twistX, twistY, twistZ)
         Matrix.multiplyMM(forearmWorldMat, 0, upperMat, 0, jointLocalMat, 0)
 
         forearmAsset?.let { asset ->
